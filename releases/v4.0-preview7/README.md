@@ -1,6 +1,6 @@
 # Audio Switch 4.0 Preview 7
 
-[**Tải APK đã ký**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0-preview7/AudioSwitch-4.0-preview7.apk) · [SHA-256](SHA256SUMS.txt) · [Hướng dẫn cài đặt](../../README.md)
+[**Downloader 4958957**](#downloader) · [**Tải APK đã ký**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0-preview7/AudioSwitch-4.0-preview7.apk) · [SHA-256](SHA256SUMS.txt) · [Hướng dẫn cài đặt](../../README.md)
 
 Bản thử nghiệm cho TV Xiaomi quốc tế chạy Android TV hoặc Google TV từ Android 9. Ứng dụng kiểm tra ADB nội bộ và đầu ra âm thanh của từng TV. Khả năng chuyển loa phụ thuộc model và firmware.
 
@@ -29,3 +29,9 @@ Trong một phép thử khác, remote qua mạng gửi 100 mẫu câu tiếng Vi
 | Phiên bản | `4.0-preview7` · versionCode `4` |
 | Android tối thiểu | 9 (API 28) |
 | SHA-256 | `99170e0cdbe4305ac4f8e5331335013c740fce6ce24d034a3f84d184d6460068` |
+
+## Downloader
+
+Mở **Downloader** trên TV, nhập mã bên dưới rồi chọn **Go** để tải `AudioSwitch-4.0-preview7.apk`.
+
+**Mã Downloader** · [**4958957**](https://aftv.news/4958957)

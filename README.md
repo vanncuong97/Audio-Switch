@@ -4,7 +4,7 @@
 
 Chuyển giữa **loa TV** và **cổng quang S/PDIF** trên TV Xiaomi quốc tế chạy Android TV hoặc Google TV. Dùng phím remote đã gán để đổi loa khi đang xem phim mà không cần mở Cài đặt.
 
-[**Tải APK đã ký**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0-preview7/AudioSwitch-4.0-preview7.apk) · [SHA-256](releases/v4.0-preview7/SHA256SUMS.txt) · [Ghi chú và kiểm thử](releases/v4.0-preview7/README.md) · [Preview 3](releases/v4.0-preview3/README.md)
+[**Downloader 4958957**](#downloader) · [**Tải APK đã ký**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0-preview7/AudioSwitch-4.0-preview7.apk) · [SHA-256](releases/v4.0-preview7/SHA256SUMS.txt) · [Ghi chú và kiểm thử](releases/v4.0-preview7/README.md) · [Preview 3](releases/v4.0-preview3/README.md)
 
 **Đây là bản thử nghiệm.** Có thể cài từ Android 9, nhưng khả năng đổi loa phụ thuộc model, firmware, cổng quang và ADB nội bộ. Chưa xác minh trên mọi dòng TV Xiaomi.
 
@@ -74,3 +74,9 @@ Get-ChildItem .\tests\Test-*.ps1 | ForEach-Object { & $_.FullName }
 Bản dựng thử nằm ở `build\portable\DoiLoaTV-debug.apk`, dùng khóa thử cục bộ. Bản này chỉ dùng để cài mới trên máy thử. Các bài kiểm thử Android trên máy tính dùng SDK 35 tại đường dẫn mặc định. Kiểm thử không kết nối TV thật. Để tạo lại biểu tượng từ tệp SVG, chạy `.\tools\Build-Icon.ps1` trong PowerShell 7 trên Windows. Sau đó chạy `java tools/Build-Brand.java` để dựng ảnh bìa từ biểu tượng mới và phông Segoe UI.
 
 Để ký cập nhật, dùng khóa gốc với `-KeyStorePath` và `-KeyAlias`. Truyền mật khẩu bằng biến môi trường `DOILOA_KEYSTORE_PASSWORD` và `DOILOA_KEY_PASSWORD` nếu khác nhau. Khóa ký, thông tin ADB của TV, mật khẩu và thư mục dựng không nằm trong kho. Bản thử dùng versionCode 4 cùng với bản 3.9 để hỗ trợ thử nghiệm. Cần tăng mã phiên bản khi phát hành bản ổn định tiếp theo.
+
+## Downloader
+
+Mở **Downloader** trên TV, nhập mã bên dưới rồi chọn **Go** để tải `AudioSwitch-4.0-preview7.apk`.
+
+**Mã Downloader** · [**4958957**](https://aftv.news/4958957)
