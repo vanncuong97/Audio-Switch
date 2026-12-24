@@ -1,18 +1,16 @@
 <p align="center"><img src="res/drawable-nodpi/banner.png" alt="Audio Switch trên Xiaomi Google TV" width="460"></p>
 
-# Audio Switch 4.0 Preview 3
+# Audio Switch 4.0 Preview 7
 
-Chuyển giữa loa tích hợp và cổng quang S/PDIF khi đang xem TV. Dùng phím remote, nút micro Google hoặc mở ứng dụng. Lệnh chuyển loa chạy nền, không mở Cài đặt và không gửi lệnh tạm dừng video.
+Chuyển giữa **loa TV** và **cổng quang S/PDIF** trên TV Xiaomi quốc tế chạy Android TV hoặc Google TV. Dùng phím remote đã gán để đổi loa khi đang xem phim mà không cần mở Cài đặt.
 
-**Mã Downloader của bản 4.0 Preview 3** · [**3528560**](https://aftv.news/3528560)
+[**Tải APK đã ký**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0-preview7/AudioSwitch-4.0-preview7.apk) · [SHA-256](releases/v4.0-preview7/SHA256SUMS.txt) · [Ghi chú và kiểm thử](releases/v4.0-preview7/README.md) · [Preview 3](releases/v4.0-preview3/README.md)
 
-Mở Downloader trên TV, nhập `3528560` vào ô địa chỉ rồi chọn **Go** để tải `AudioSwitch-4.0-preview3.apk`.
+**Đây là bản thử nghiệm.** Có thể cài từ Android 9, nhưng khả năng đổi loa phụ thuộc model, firmware, cổng quang và ADB nội bộ. Chưa xác minh trên mọi dòng TV Xiaomi.
 
-[**Tải APK 4.0 Preview 3**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0-preview3/AudioSwitch-4.0-preview3.apk) · [SHA-256](releases/v4.0-preview3/SHA256SUMS.txt) · [Kết quả kiểm thử](releases/v4.0-preview3/README.md) · [Bản 3.9](releases/v3.9/README.md)
+**Giọng nói trên YouTube** cần Android 13 trở lên và ứng dụng Google tương thích. Google có thể nghe sai tiếng Việt, tạm dừng video hoặc mở tìm kiếm dù Audio Switch đã đổi loa. Để tránh tìm kiếm ngoài ý muốn, hãy dùng phím remote đã gán.
 
-Đây là **bản thử nghiệm** cho Android TV và Google TV từ Android 9 (API 28). Audio Switch kiểm tra khả năng kết nối ADB và đầu ra âm thanh trên từng TV. Khi mở ứng dụng, ô **ADB nội bộ** hiển thị “Đang kiểm tra” trước khi báo kết quả.
-
-**Cài đặt** — APK dùng cùng tên gói, chữ ký và mã phiên bản với bản 3.9. Có thể cài đè để giữ thiết lập nếu TV cho phép. Play Protect hoặc Android có thể giới hạn cài đặt và Trợ năng đối với ứng dụng tải ngoài. Hãy giữ các cơ chế bảo vệ của TV.
+**Cài đặt** · APK dùng cùng tên gói, chữ ký và mã phiên bản với bản 3.9 và Preview 3. Có thể cài đè để giữ thiết lập nếu TV cho phép. Play Protect hoặc Android có thể giới hạn cài đặt và Trợ năng đối với ứng dụng tải ngoài. Hãy giữ các cơ chế bảo vệ của TV.
 
 ## Khả năng tương thích
 

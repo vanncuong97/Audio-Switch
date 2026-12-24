@@ -170,21 +170,30 @@ final class LocalAudio {
         private volatile boolean cancelled;
         private LocalAudio channel;
         private FinalQuery result;
-        private final long opened=SystemClock.elapsedRealtime();
-
-        FinalQuery readFinal(int uid,long since) throws Exception {
-            if(cancelled || channel!=null || !controlReady)return null;
+        private long opened=-1;
+        // Called only from the serialized voice executor. No shell command,
+        // key enrollment or recognition access during the warm-up.
+        boolean prepare()throws Exception{
+            if(cancelled || !controlReady)return false;
+            if(channel!=null)return channel.authenticated;
             LocalIdentity key=LocalIdentity.get(false);
-            if(key==null || cancelled)return null;
+            if(key==null || cancelled)return false;
             Socket s=new Socket();
             link=s;
-            if(cancelled){s.close();return null;}
+            if(cancelled){s.close();return false;}
             s.connect(new InetSocketAddress(InetAddress.getByAddress(new byte[]{127,0,0,1}),5555),800);
             s.setTcpNoDelay(true);
             s.setSoTimeout(1400);
             channel=new LocalAudio(s);
-            if(!channel.authenticate(key,false) || cancelled)return null;
-            String reply=channel.exchange(2,FinalQuery.request(uid,since),opened+FinalQuery.MAX_PENDING);
+            channel.authenticated=channel.authenticate(key,false);
+            return channel.authenticated && !cancelled;
+        }
+        boolean closed(){return cancelled;}
+        FinalQuery readFinal(int uid,long since) throws Exception {
+            if(opened!=-1)return null;
+            opened=SystemClock.elapsedRealtime();
+            if(!prepare() || cancelled || !controlReady)return null;
+            String reply=channel.beginVoice(uid,since,opened+FinalQuery.MAX_PENDING);
             result=FinalQuery.read(reply,since,System.currentTimeMillis());
             return result;
         }
@@ -194,8 +203,7 @@ final class LocalAudio {
             result=null;
             long age=SystemClock.elapsedRealtime()-checked;
             if(age<0 || age>120 || !verified.valid(System.currentTimeMillis(),elapsed()))return false;
-            String reply=channel.exchange(3,verified.stopRequest(),SystemClock.elapsedRealtime()+1800);
-            return reply.trim().equals("DOILOA_STOP_OK");
+            return channel.finishVoice(verified,SystemClock.elapsedRealtime()+1800);
         }
         @Override public void close(){
             cancelled=true;
@@ -272,6 +280,61 @@ final class LocalAudio {
         }
     }
 
+    // Raw exec avoids PTY echo. A stream can be acknowledged only once after
+    // its entire delimited recognizer record has passed FinalQuery.read().
+    private int voiceRemote;
+    private Packet voicePacket(long deadline)throws IOException{
+        long left=deadline-SystemClock.elapsedRealtime();
+        if(left<=0)throw new IOException("Voice expired");
+        socket.setSoTimeout((int)Math.min(left,4000));
+        Packet p=read();
+        if(p.a==0 || p.b!=2)throw new IOException("Unexpected voice stream");
+        return p;
+    }
+    private String beginVoice(int uid,long since,long deadline)throws Exception{
+        if(voiceRemote!=0 || SystemClock.elapsedRealtime()>=deadline)throw new IOException("Voice not ready");
+        send(OPEN,2,0,("exec:"+FinalQuery.request(uid,since)+"\0").getBytes(StandardCharsets.US_ASCII));
+        Packet first=voicePacket(deadline);
+        if(first.cmd!=OKAY || first.bytes.length!=0)throw new IOException("Voice rejected");
+        int remote=first.a;
+        ByteArrayOutputStream data=new ByteArrayOutputStream();
+        for(int n=0;n<32;n++){
+            Packet p=voicePacket(deadline);
+            if(p.a!=remote || p.cmd!=WRTE || p.bytes.length==0 || data.size()+p.bytes.length>2048)
+                throw new IOException("Voice record incomplete");
+            data.write(p.bytes);
+            send(OKAY,2,remote,EMPTY);
+            if(p.bytes[p.bytes.length-1]!='\n')continue;
+            String record=data.toString("UTF-8");
+            String marker="DOILOA_WAIT\n";
+            if(record.endsWith("\n"+marker)){
+                voiceRemote=remote;
+                return record.substring(0,record.length()-marker.length());
+            }
+        }
+        throw new IOException("Missing voice record");
+    }
+    private boolean finishVoice(FinalQuery verified,long deadline)throws Exception{
+        int remote=voiceRemote;
+        voiceRemote=0;
+        if(remote==0 || verified==null || SystemClock.elapsedRealtime()>=deadline)return false;
+        send(WRTE,2,remote,verified.confirmation().getBytes(StandardCharsets.US_ASCII));
+        ByteArrayOutputStream data=new ByteArrayOutputStream();
+        boolean accepted=false;
+        for(int n=0;n<12;n++){
+            Packet p=voicePacket(deadline);
+            if(p.a!=remote)return false;
+            if(p.cmd==OKAY && !accepted && p.bytes.length==0)accepted=true;
+            else if(p.cmd==WRTE && data.size()+p.bytes.length<=64){
+                data.write(p.bytes);
+                send(OKAY,2,remote,EMPTY);
+            }else if(p.cmd==CLSE && p.bytes.length==0){
+                send(CLSE,2,remote,EMPTY);
+                return accepted && data.toString("US-ASCII").equals("DOILOA_STOP_OK\n");
+            }else return false;
+        }
+        return false;
+    }
     private String exchange(int id,String fixed,long deadline) throws Exception {
         if(SystemClock.elapsedRealtime()>=deadline)throw new IOException("Expired");
         send(OPEN,id,0,("shell:"+fixed+"\0").getBytes(StandardCharsets.US_ASCII));

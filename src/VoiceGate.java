@@ -25,6 +25,9 @@ final class VoiceGate {
         return started>=0 && now>=started && now-started<=MAX_TIME && window==id;
     }
     boolean done(){return consumed;}
+    boolean committed(int id,long when){
+        return consumed && window==id && lastFired==when;
+    }
     int pending(){return candidate;}
     void endSpeech() { listening=false; finished=true; }
     void sample(long now,int id,int action,boolean result) {

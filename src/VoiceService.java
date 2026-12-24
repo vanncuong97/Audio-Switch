@@ -110,7 +110,10 @@ public final class VoiceService extends AccessibilityService {
                 " lag="+s.eventLag+" scan="+s.firstScan+
                 " selective=true watch="+s.watches+" verified="+s.confirmed+
                 " missed="+s.missed+" invalid="+s.invalid+" stops="+s.stopped+
-                " stopFault="+s.stopFault+" stopLag="+s.stopLag;
+                " stopFault="+s.stopFault+" stopLag="+s.stopLag+
+                " readMs="+s.readMs+" queueMs="+s.queueMs+" checkMs="+s.checkMs+
+                " ackMs="+s.ackMs+" merged="+s.merged+" quick="+s.quick+" warm="+s.warmed+" overlap="+s.overlapped+
+                " timing="+s.times.summary();
     }
     static void micDown(){
         VoiceService s=active;
@@ -168,11 +171,79 @@ public final class VoiceService extends AccessibilityService {
     // Only while a matching Katniss voice field is visible. No background log listener.
     private static final java.util.concurrent.ExecutorService QUERY_IO=
         java.util.concurrent.Executors.newSingleThreadExecutor();
-    private LocalAudio.VoiceLink pending;
+    private LocalAudio.VoiceLink pending, warm;
+    private final java.util.concurrent.ExecutorService viewChecks=
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+    private static final class Watch {
+        volatile boolean cancelled;
+        volatile FinalQuery.Focus focus;
+    }
+    private Watch watch;
+    private int warmed, overlapped;
+    private final FinalQuery.Timings times=new FinalQuery.Timings();
+    private void cancelWatch(){
+        if(watch!=null){watch.cancelled=true;watch=null;}
+    }
+    private void warmLink(){
+        if(warm!=null || pending!=null || attempted || active!=this || !listening
+                || !LocalAudio.controlReady || AudioControl.pairing || googleUid<10000 || googleUid>=100000)return;
+        LocalAudio.VoiceLink link=new LocalAudio.VoiceLink();
+        warm=link;
+        QUERY_IO.execute(()->{
+            try{if(!link.prepare())link.close();}
+            catch(Exception unavailable){link.close();}
+        });
+        main.postDelayed(()->{if(warm==link){warm=null;link.close();}},3500);
+    }
+    private static boolean foreground(AccessibilityWindowInfo w,int id){
+        return w!=null && w.getId()==id && w.isActive() && w.isFocused()
+                && w.getType()==AccessibilityWindowInfo.TYPE_SYSTEM;
+    }
+    // Recheck only while an exact command is pending. A snapshot contains no
+    // node or transcript. Never make the final callback wait for this worker.
+    private void checkAhead(int id,Watch token){
+        viewChecks.execute(()->{
+            try{
+                long previous=SystemClock.uptimeMillis(),until=previous+1650;
+                for(int i=0;i<18 && !token.cancelled;i++){
+                    long pause=i==0 ? 42 : FinalQuery.Focus.nextDelay(SystemClock.uptimeMillis()-previous);
+                    if(pause<0)return;
+                    Thread.sleep(pause);
+                    if(token.cancelled || active!=this || !LocalAudio.controlReady || AudioControl.pairing)return;
+                    long start=SystemClock.uptimeMillis();
+                    if(start>until)return;
+                    previous=start;
+                    AccessibilityNodeInfo root=activeRoot();
+                    if(token.cancelled)return;
+                    if(!google(root,id) || named(root,"keyboard_input")!=null){token.focus=null;return;}
+                    if(token.cancelled)return;
+                    AccessibilityNodeInfo n=named(root,"user_query");
+                    if(token.cancelled)return;
+                    if(!eligible(n,id)){token.focus=null;return;}
+                    CharSequence t=currentText(n);
+                    int action=VoiceCommands.parse(t);
+                    if(action==NONE || composing(t) || VoiceCommands.unfinished(t)){
+                        token.focus=null;
+                        if(action==NONE)return;
+                        continue;
+                    }
+                    if(!foreground(n.getWindow(),id)){token.focus=null;return;}
+                    if(token.cancelled)return;
+                    token.focus=new FinalQuery.Focus(id,action,start,SystemClock.uptimeMillis());
+                }
+            }catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
+            catch(RuntimeException stale){token.focus=null;}
+        });
+    }
     private boolean attempted;
     private int googleUid=-1, watches, confirmed, missed, invalid, stopped, stopFault;
-    private long stopLag;
+    private long stopLag, readMs, queueMs, checkMs, ackMs;
+    private int merged, quick;
+    private long candidateAt=-1;
     private void cancelLink(){
+        candidateAt=-1;
+        cancelWatch();
+        if(warm!=null){warm.close();warm=null;}
         LocalAudio.VoiceLink old=pending;
         pending=null;
         if(old!=null)old.close();
@@ -186,22 +257,32 @@ public final class VoiceService extends AccessibilityService {
         }
         long since=System.currentTimeMillis()-FinalQuery.LOOKBACK;
         int uid=googleUid,id=window;
-        LocalAudio.VoiceLink link=new LocalAudio.VoiceLink();
+        boolean reuse=warm!=null && !warm.closed();
+        LocalAudio.VoiceLink link=reuse ? warm : new LocalAudio.VoiceLink();
+        if(reuse)warmed++;
+        warm=null;
         pending=link;
         watches++;plateState="waiting";
         QUERY_IO.execute(()->{
             try{
                 FinalQuery answer=link.readFinal(uid,since);
-                main.post(()->decide(link,answer,id,false));
+                long received=SystemClock.uptimeMillis();
+                long lag=answer==null ? 0 : System.currentTimeMillis()-answer.at;
+                Runnable finish=()->decide(link,answer,id,false,received,lag);
+                // One final result, ahead of any remaining animation callbacks.
+                if(answer!=null)main.postAtFrontOfQueue(finish);
+                else main.post(finish);
             }catch(Exception unavailable){
                 link.close();
-                main.post(()->decide(link,null,id,true));
+                main.post(()->decide(link,null,id,true,0,0));
             }
         });
     }
-    private void decide(LocalAudio.VoiceLink link,FinalQuery answer,int id,boolean ioError){
+    private void decide(LocalAudio.VoiceLink link,FinalQuery answer,int id,boolean ioError,long received,long lag){
         if(pending!=link){link.close();return;}
         pending=null;
+        FinalQuery.Focus checkedAhead=watch==null ? null : watch.focus;
+        cancelWatch();
         boolean sent=false;
         try{
             if(answer==null){
@@ -209,33 +290,46 @@ public final class VoiceService extends AccessibilityService {
                 missed++;plateState=ioError?"unavailable":"notFinal";return;
             }
             long start=SystemClock.uptimeMillis();
-            if(active!=this || window!=id || !gate.live(start,id)
+            readMs=lag;
+            queueMs=start-received;
+            if(active!=this || !listening || !LocalAudio.controlReady || window!=id || !gate.live(start,id)
                 || gate.done() || gate.pending()==NONE || AudioControl.pairing
                 || (screen!=null && screen.recording())
                 || !answer.valid(System.currentTimeMillis(),link.elapsed())){
                 invalid++;plateState="late";return;
             }
             checks++;
-            AccessibilityNodeInfo root=activeRoot();
-            if(!google(root,id) || named(root,"keyboard_input")!=null){
-                invalid++;plateState="notVoice";return;
+            int reread=gate.pending();
+            boolean ahead=checkedAhead!=null && checkedAhead.accepts(answer,id,reread,start,
+                    System.currentTimeMillis(),link.elapsed());
+            boolean usedRecent=false;
+            if(ahead){
+                overlapped++;
+            }else{
+                AccessibilityNodeInfo root=activeRoot();
+                if(!google(root,id)){invalid++;plateState="notVoice";return;}
+                if(!foreground(root.getWindow(),id)){invalid++;plateState="notFocused";return;}
+                boolean fresh=answer.recent(reread,id,id,true,candidateAt,
+                        SystemClock.uptimeMillis(),System.currentTimeMillis(),link.elapsed());
+                if(fresh){quick++;usedRecent=true;}
+                else{
+                    if(named(root,"keyboard_input")!=null){invalid++;plateState="notVoice";return;}
+                    AccessibilityNodeInfo field=named(root,"user_query");
+                    if(field==null || (field==root && !field.refresh()) || !eligible(field,id)){
+                        invalid++;plateState="changed";return;
+                    }
+                    CharSequence visible=currentText(field);
+                    if(composing(visible) || VoiceCommands.unfinished(visible)){
+                        invalid++;plateState="partial";return;
+                    }
+                    reread=VoiceCommands.parse(visible);
+                }
             }
-            AccessibilityNodeInfo field=named(root,"user_query");
-            if(field==null || !field.refresh() || !eligible(field,id)){
-                invalid++;plateState="changed";return;
-            }
-            CharSequence visible=currentText(field);
-            int reread=VoiceCommands.parse(visible);
-            AccessibilityWindowInfo w=field.getWindow();
             long now=SystemClock.uptimeMillis();
-            if(w==null || composing(visible) || VoiceCommands.unfinished(visible)){
-                invalid++;plateState="partial";return;
-            }
-            // A live "đổi loa" prefix may now be a complete absolute command.
+            checkMs=now-start;
             if(gate.pending()==Protocol.TOGGLE && answer.action==reread && reread!=Protocol.TOGGLE)
                 gate.sample(now,id,reread,false);
-            boolean safe=w.isActive() && w.isFocused() && w.getType()==AccessibilityWindowInfo.TYPE_SYSTEM;
-            if(!answer.matches(gate.pending(),reread,id,w.getId(),safe,now-start,
+            if(!answer.matches(gate.pending(),reread,id,id,true,checkMs,
                     System.currentTimeMillis(),link.elapsed())){
                 invalid++;plateState="mismatch";return;
             }
@@ -249,22 +343,43 @@ public final class VoiceService extends AccessibilityService {
             stopLag=System.currentTimeMillis()-answer.at;
             plateState="stopping";
             sent=true;
+            final boolean recentField=usedRecent;
+            final long spentQueued=queueMs, spentChecking=checkMs;
+            // Give the verified dismissal first use of the local shell. Hand off
+            // audio on completion or after 125 ms, once only, never after a new
+            // microphone session, manual override or service teardown.
+            Runnable audio=new Runnable(){
+                private boolean fired;
+                public void run(){
+                    if(fired)return;
+                    fired=true;
+                    if(active==VoiceService.this && listening && gate.committed(id,now)
+                            && LocalAudio.controlReady && !AudioControl.pairing
+                            && (screen==null || !screen.recording()))route(action);
+                    else dropped++;
+                }
+            };
             QUERY_IO.execute(()->{
                 boolean ok=false;
                 try{ok=link.stopOnce(answer,checked);}catch(Exception ignored){}
                 finally{link.close();}
                 boolean accepted=ok;
+                long completed=System.currentTimeMillis()-answer.at;
                 main.post(()->{
+                    main.removeCallbacks(audio);
+                    audio.run();
+                    ackMs=completed;
+                    times.add(ahead,recentField,lag,spentQueued,spentChecking,accepted ? completed : -1);
                     if(accepted)stopped++;else stopFault++;
                     if(id==window && gate.done())plateState=accepted?"stopAccepted":"stopSkipped";
                 });
             });
+            main.postDelayed(audio,125);
             observeClose(id);
-            route(action);
         }catch(RuntimeException stale){
             errors++;plateState="lost";
         }finally{
-            if(!sent){link.close();gate.reset();}
+            if(!sent){link.close();gate.reset();candidateAt=-1;}
         }
     }
     private void cancel(){
@@ -286,7 +401,7 @@ public final class VoiceService extends AccessibilityService {
     @Override public boolean onUnbind(Intent intent) {
         stopListening();return super.onUnbind(intent);
     }
-    @Override public void onDestroy(){stopListening();super.onDestroy();}
+    @Override public void onDestroy(){stopListening();viewChecks.shutdownNow();super.onDestroy();}
     @Override public void onInterrupt(){cancel();}
     private static boolean google(AccessibilityNodeInfo n,int id) {
         return n!=null && id>=0 && n.getWindowId()==id && GOOGLE.contentEquals(
@@ -318,6 +433,7 @@ public final class VoiceService extends AccessibilityService {
         window=id;lastStart=now;micPending=false;
         cancelLink();attempted=false;
         gate.start(now,id,speech);
+        warmLink();
         newQuery=true;
         if(speech)AudioControl.hush();
     }
@@ -366,6 +482,20 @@ public final class VoiceService extends AccessibilityService {
             return;
         }
         if(eventId<0)return;
+        if(kind==AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED || kind==AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
+                || eventId!=window){
+            candidateAt=-1;
+            cancelWatch();
+        }
+        // A pending final read already has an eligible candidate. Avoid blocking
+        // the main thread with repeated tree scans during Google's animation.
+        // decide() checks the live window and requires an independent final
+        // command. Stale, ambiguous or revised candidates need the full scan.
+        if(kind==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && pending!=null
+                && !micPending && gate.live(now,eventId) && window==eventId){
+            merged++;
+            return;
+        }
         boolean changed=false;
         if(kind==AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED){
             AccessibilityNodeInfo source=event.getSource();
@@ -416,8 +546,19 @@ public final class VoiceService extends AccessibilityService {
             rejected++;
             if(action==NONE){cancel();return;}
         }
-        gate.sample(now,eventId,action,action==Protocol.TOGGLE && resultVisible(root));
+        candidateAt=action!=NONE && !composing(text) && !VoiceCommands.unfinished(text)
+                ? SystemClock.uptimeMillis() : -1;
+        gate.sample(now,eventId,action,false);
         waitForFinal(now);
+        // Reuse the first verified foreground check during the gap before the
+        // worker's first scan. The same short lifetime and final checks apply.
+        if(action!=NONE && pending!=null && watch==null){
+            Watch token=new Watch();
+            watch=token;
+            if(candidateAt>=0 && foreground(n.getWindow(),eventId))
+                token.focus=new FinalQuery.Focus(eventId,action,now,SystemClock.uptimeMillis());
+            checkAhead(eventId,token);
+        }
     }
     private void observeClose(int id){
         // Diagnostic only. No delayed key, attempt, or second dismiss.
