@@ -425,7 +425,7 @@ public final class AudioEngine {
     private boolean switchTo(int original, int target) throws Exception {
         if (original!=Protocol.TV && original!=Protocol.OPTICAL)
             throw new IllegalStateException("Unrecognized starting device");
-        // Google can leave a transient recording track when its voice panel closes.
+        // A transient audio track can briefly obscure the active route.
         // Only retry the read before any change. Never re-send or override a new route.
         if (!matches(original)) {
             Thread.sleep(320);

@@ -76,52 +76,12 @@ public class TransportTest {
             throw new AssertionError();
         } catch(InvocationTargetException e) { require(e.getCause() instanceof IOException); }
         require(bad.sent.size()==0);
-        LocalAudio.VoiceLink cancelled=new LocalAudio.VoiceLink();
-        cancelled.close();
-        require(cancelled.closed() && !cancelled.prepare());
-        require(cancelled.readFinal(10073,1797246850070L)==null);
-        require(!cancelled.stopOnce(null,System.currentTimeMillis()));
-        // Pre-open the bounded exec stream. No confirmation in the first flight.
         Method exchange=LocalAudio.class.getDeclaredMethod("exchange",int.class,String.class,long.class);
         exchange.setAccessible(true);
-        Method begin=LocalAudio.class.getDeclaredMethod("beginVoice",int.class,long.class,long.class);
-        Method finish=LocalAudio.class.getDeclaredMethod("finishVoice",FinalQuery.class,long.class);
-        begin.setAccessible(true);finish.setAccessible(true);
-        final String record="--------- beginning of main\n1797246850.179  1537  1537 I katniss_interactor_StreamingTextView: setFinalRecognizedText(Loa TV)\n";
-        for(int trial=0;trial<7;trial++){
-            Memory voice=new Memory();
-            voice.msg("OKAY",51,2,"");
-            voice.msg("WRTE",51,2,record.substring(0,80));
-            voice.msg("WRTE",51,2,record.substring(80)+"DOILOA_WA");
-            voice.msg("WRTE",trial==1?52:51,trial==2?3:2,trial==3?"IT\nextra\n":"IT\n");
-            voice.msg("OKAY",51,2,"");
-            voice.msg("WRTE",trial==4?53:51,2,trial==5?"READ_ERROR\n":"DOILOA_STOP_OK\n");
-            voice.msg("CLSE",51,2,"");
-            Object stream=voice.connection();
-            long limit=System.currentTimeMillis()+2000;
-            String msg;
-            try{ msg=(String)begin.invoke(stream,10073,1797246850070L,limit); }
-            catch(InvocationTargetException fail){
-                require(trial>=1 && trial<=3 && fail.getCause() instanceof IOException);
-                require(!voice.sent.toString("US-ASCII").contains("OK_1537"));continue;
-            }
-            require(trial==0 || trial>=4);
-            require(msg.equals(record));
-            String initial=voice.sent.toString("US-ASCII");
-            require(initial.contains("exec:") && !initial.contains("OK_1537") && !initial.contains("Loa TV"));
-            FinalQuery q=FinalQuery.read(msg,1797246850070L,1797246850230L);
-            require(q!=null && q.action==Protocol.TV);
-            boolean ack=(boolean)finish.invoke(stream,q,trial==6?0:limit);
-            require(ack==(trial==0));
-            require(voice.sent.toString("US-ASCII").contains("OK_1537\n")==(trial!=6));
-            int size=voice.sent.size();
-            require(!(boolean)finish.invoke(stream,q,limit));
-            require(voice.sent.size()==size);
-        }
         Memory wrong=new Memory();
         wrong.msg("OKAY",51,2,"");
-        wrong.msg("WRTE",51,3,"DOILOA_STOP_OK\r\n");
-        try{exchange.invoke(wrong.connection(),2,FinalQuery.request(10073,1797246851070L),System.currentTimeMillis()+1000);
+        wrong.msg("WRTE",51,3,"test\r\n");
+        try{exchange.invoke(wrong.connection(),2,"echo test",System.currentTimeMillis()+1000);
             throw new AssertionError();
         }catch(InvocationTargetException fail){require(fail.getCause() instanceof IOException);}
         // Open a second connection with no permission to offer a public key.

@@ -1,4 +1,5 @@
 <resources>
     <string name="app">Audio Switch</string>
-    <string name="voice_description">Nhận phím remote đã gán và hiện thông báo đổi loa. Khi bật lệnh giọng nói, app đọc ô câu lệnh của Trợ lý Google. Chế độ xác nhận dùng ADB nội bộ để kiểm tra kết quả cuối trên TV và yêu cầu dừng Google khi khớp lệnh đổi loa. App không thu âm hay lưu câu nói. Có thể tắt lệnh giọng nói riêng trong Audio Switch.</string>
+    <string name="builder" translatable="false">vanncuong97</string>
+    <string name="remote_description">Nhận phím remote bạn đã gán để đổi giữa loa TV và cổng quang khi đang xem. Hiện thông báo sau khi xác minh đầu ra âm thanh.</string>
 </resources>

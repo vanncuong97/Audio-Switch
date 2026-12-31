@@ -185,9 +185,7 @@ class VoiceService extends Context {
     static VoiceService active;
     static OutputNotice notice;
     static MainActivity screen;
-    int dropped,deferred;
     static void capabilityChanged(){}
-    boolean assistantBusy(){return false;}
 }
 class MainActivity {void recovered(int result){}}
 class OutputNotice {boolean show(int result){throw new AssertionError();}}

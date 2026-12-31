@@ -9,7 +9,7 @@ public final class Once {
             result = new AudioEngine().run(Integer.parseInt(args[0]));
         } catch (ReflectiveOperationException | LinkageError | SecurityException unavailable) {
             Throwable cause = unavailable.getCause() == null ? unavailable : unavailable.getCause();
-            // Record only the failure class and call site, never system data or voice text.
+            // Record only the failure class and call site, never system data.
             StackTraceElement[] frames = cause.getStackTrace();
             android.util.Log.w("DoiLoaRoute", cause.getClass().getSimpleName()
                     + (frames.length == 0 ? "" : " at " + frames[0].getClassName() + "." + frames[0].getMethodName()));

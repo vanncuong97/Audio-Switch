@@ -17,13 +17,13 @@ public final class MainActivity extends Activity {
     private static final int MINT=Glyph.MINT, PURPLE=Glyph.PURPLE, WARM=0xffffd08a;
     private static final int TILE=0xff162538, BORDER=0xff25364a;
     private static final String[] NAMES={"Loa TV","Loa ngoài","Đổi qua lại"};
+    private static final String SWITCH_HINT="Nhấn → để gán phím đổi loa hoặc nhấn OK để đổi loa ngay.";
     private static final String TIP="Nhấn OK để chọn. Dùng phím mũi tên để di chuyển.";
     private final TextView[] values=new TextView[3], names=new TextView[3];
     private final FrameLayout[] rows=new FrameLayout[3];
     private TextView source,routeCaption,connection,hint,accessState,switchText,soundText,eyebrow,footerIcon;
-    private FrameLayout hero, sound, voice;
-    private TextView voiceText,voiceBadge,soundBadge;
-    private SwitchView voiceSwitch;
+    private FrameLayout hero, sound;
+    private TextView soundBadge;
     private SoundScene scene;
     private Buttons buttons;
     private float unit;
@@ -91,6 +91,13 @@ public final class MainActivity extends Activity {
             c.drawCircle(on?w-r:r,r,r-px(3),p);
         }
     }
+    private String versionName(){
+        try{
+            String version=getPackageManager().getPackageInfo(getPackageName(),0).versionName;
+            if(!TextUtils.isEmpty(version))return version;
+        }catch(android.content.pm.PackageManager.NameNotFoundException ignored){}
+        return "4.0";
+    }
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         NoticeReader.defaults(this);
@@ -112,7 +119,10 @@ public final class MainActivity extends Activity {
         ImageView logo=put(page,new ImageView(this),44,24,47,47);
         logo.setImageResource(R.drawable.icon);
         logo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        put(page,text(getString(R.string.app),26,WHITE,true,Gravity.START),103,22,286,48);
+        put(page,text(getString(R.string.app),25,WHITE,true,Gravity.START),103,17,298,34);
+        String build="Phiên bản "+versionName()+"  ·  Bản dựng của "+getString(R.string.builder);
+        TextView version=put(page,text(build,13,SUB,false,Gravity.START),103,50,298,24);
+        version.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         accessState=put(page,center("Trợ năng",14,WHITE,true),413,27,244,40);
         connection=put(page,center("ADB nội bộ",14,WHITE,true),669,27,247,40);
         action(accessState,v->accessOptions(),this::paintStatus,"Kích hoạt Trợ năng hoặc mở cài đặt của TV để quản lý quyền.");
@@ -133,13 +143,13 @@ public final class MainActivity extends Activity {
             if(setupNeeded)showSetup();
             else if(output<0 || !LocalAudio.controlReady)showDeviceInfo();
             else change(Protocol.TOGGLE);
-        },this::paintHero,"Đổi đầu ra giữa loa TV và cổng quang.");
+        },this::paintHero,SWITCH_HINT);
 
         FrameLayout keys=put(page,new FrameLayout(this),470,91,446,262);
         keys.setClipChildren(false);
         keys.setBackground(box(0xff101f30,22,0xff233649,.8f));
-        put(keys,text("Phím remote",20,WHITE,true,Gravity.START),22,8,240,42);
-        TextView edit=put(keys,text("Chọn để gán",13,SUB,false,Gravity.END),265,10,158,40);
+        put(keys,text("Gán phím remote",20,WHITE,true,Gravity.START),22,8,240,42);
+        TextView edit=put(keys,text("Nhấn OK để gán",13,SUB,false,Gravity.END),265,10,158,40);
         edit.setCompoundDrawables(null,null,new Glyph(Glyph.EDIT,SUB,px(15)),null);
         edit.setCompoundDrawablePadding(px(6));
         int y=56;
@@ -150,41 +160,31 @@ public final class MainActivity extends Activity {
             action(row,v->beginCapture(action),()->paintRow(action),"Gán hoặc bỏ phím cho “"+NAMES[action]+"”.");
             y+=65;
         }
-        sound=put(page,new FrameLayout(this),470,369,215,91);
-        soundText=put(sound,text("Thông báo",17,WHITE,true,Gravity.START),17,12,181,36);
-        soundBadge=put(sound,text("",13,SUB,false,Gravity.START),17,45,182,30);
+        sound=put(page,new FrameLayout(this),470,369,446,91);
+        soundText=put(sound,text("Thông báo khi đổi loa",17,WHITE,true,Gravity.START),26,12,394,36);
+        soundBadge=put(sound,text("",14,SUB,false,Gravity.START),61,45,359,30);
         action(sound,v->new FeedbackPanel().show(),this::paintSound,
                 "Chọn cách hiển thị, âm báo và giọng đọc tiếng Việt.");
-        voice=put(page,new FrameLayout(this),700,369,216,91);
-        voiceText=put(voice,text("Giọng nói",17,WHITE,true,Gravity.START),17,12,136,36);
-        voiceSwitch=put(voice,new SwitchView(),158,20,41,21);
-        voiceBadge=put(voice,text("",13,SUB,false,Gravity.START),17,45,184,30);
-        action(voice,v->toggleVoice(),this::paintVoice,VoiceService.supportsVoice()
-                ?"Bật hoặc tắt lệnh đổi loa từ nút micro Google.":VOICE_LIMIT);
         footerIcon=put(page,center("OK",12,SUB,true),44,487,35,23);
         footerIcon.setBackground(box(0x05ffffff,6,0xff587084,1));
-        hint=put(page,text(TIP,13.5f,SUB,false,Gravity.START),91,476,747,45);
+        hint=put(page,text(TIP,13.5f,SUB,false,Gravity.START),91,476,825,45);
         hint.setSingleLine(false);hint.setMaxLines(2);
-        put(page,text("4.0 P7",12,DIM,false,Gravity.END),841,478,75,41);
         switchText.setNextFocusUpId(accessState.getId());
         switchText.setNextFocusRightId(rows[Protocol.TOGGLE].getId());
         accessState.setNextFocusLeftId(switchText.getId());
         accessState.setNextFocusRightId(connection.getId());
         connection.setNextFocusLeftId(accessState.getId());
-        accessState.setNextFocusDownId(rows[Protocol.TOGGLE].getId());
         connection.setNextFocusDownId(rows[Protocol.TOGGLE].getId());
-        int last=accessState.getId();
+        View previous=accessState;
         for(int code:Buttons.ACTIONS){
             rows[code].setNextFocusLeftId(switchText.getId());
-            rows[code].setNextFocusUpId(last);
-            last=rows[code].getId();
+            rows[code].setNextFocusUpId(previous.getId());
+            previous.setNextFocusDownId(rows[code].getId());
+            previous=rows[code];
         }
-        sound.setNextFocusUpId(last);
+        sound.setNextFocusUpId(previous.getId());
         sound.setNextFocusLeftId(switchText.getId());
-        sound.setNextFocusRightId(voice.getId());
-        voice.setNextFocusLeftId(sound.getId());
-        voice.setNextFocusUpId(last);
-        rows[Protocol.OPTICAL].setNextFocusDownId(sound.getId());
+        previous.setNextFocusDownId(sound.getId());
         setContentView(root);
         paintStatus();paintHero();paintSound();updateButtons();
         switchText.requestFocus();
@@ -238,7 +238,7 @@ public final class MainActivity extends Activity {
             p.setBackground(box(0xff101c2b,24,0xff314457,1));
             line(p,"TRỢ NĂNG    /    AUDIO SWITCH",19,12,MINT,25);
             line(p,"Kích hoạt Trợ năng?",47,24,WHITE,39);
-            line(p,"Audio Switch nhận phím remote đã gán và hiển thị thông báo. Khi bật lệnh giọng nói, app đọc câu lệnh trên màn hình Google để đổi loa.",95,16,WHITE,67);
+            line(p,"Trợ năng giúp Audio Switch nhận phím remote đã gán và hiện thông báo đổi loa ngay cả khi bạn đang xem phim.",95,16,WHITE,67);
             line(p,"Nếu bạn đồng ý, ADB nội bộ sẽ cho phép cài đặt bị hạn chế nếu cần và bật Trợ năng riêng cho Audio Switch trên TV này.",166,16,SUB,68);
             line(p,"Bạn có thể tắt bất cứ lúc nào trong Cài đặt › Trợ năng › Audio Switch.",237,14,WARM,35);
             TextView cancel=choice(p,"Hủy",26,111,this::dismiss);
@@ -293,7 +293,7 @@ public final class MainActivity extends Activity {
             if(requestNumber!=request){refreshRoute();return;}
             paintStatus();
             if(VoiceService.connected()){
-                showHint("Trợ năng đã hoạt động. Bạn có thể gán phím remote hoặc dùng micro Google.",MINT);
+                showHint("Trợ năng đã hoạt động. Chọn “Đổi qua lại” để gán một phím đổi loa.",MINT);
                 return;
             }
             if(result==AccessSetup.Result.LINK){
@@ -343,7 +343,6 @@ public final class MainActivity extends Activity {
     private void paintStatus(){
         chip(accessState,"Trợ năng",activating?ConnectionStatus.CONNECTING:accessStatus());
         chip(connection,"ADB nội bộ",adbStatus());
-        paintVoice();
     }
     private void chip(TextView t,String title,ConnectionStatus state){
         boolean focus=t.isFocused();
@@ -410,51 +409,20 @@ public final class MainActivity extends Activity {
         switchText.setBackground(box(focus?accent():0xff25374b,14,focus?0xafffffff:0xff36495f,1));
         switchText.setContentDescription(switchText.getText());
     }
-    private void option(FrameLayout tile,TextView label,TextView sub,int symbol,boolean on,String note){
-        boolean f=tile.isFocused();
-        tile.setBackground(box(f?WHITE:0xff142438,18,f?WHITE:BORDER,1));
-        label.setTextColor(f?INK:WHITE);
-        label.setCompoundDrawables(new Glyph(symbol,f?INK:on?MINT:DIM,px(21)),null,
-                new Glyph(Glyph.NEXT,f?INK:SUB,px(16)),null);
-        label.setCompoundDrawablePadding(px(9));
-        sub.setText(note);
-        sub.setTextColor(f?0xff315264:on?SUB:DIM);
-        tile.setContentDescription(label.getText()+", "+note);
-    }
-    private void paintVoice(){
-        boolean on=VoiceService.enabled(this),focused=voice.isFocused();
-        String detail=!VoiceService.supportsVoice()?"Cần Android 13+":!on?"Tắt":!VoiceService.connected()?"Bật · Cần Trợ năng":
-                !adbStatus().ready?"Bật · Chờ ADB":!LocalAudio.controlReady?"Bật · Chờ đầu ra":"Bật · Micro Google";
-        voice.setBackground(box(focused?WHITE:0xff142438,18,focused?WHITE:BORDER,1));
-        voiceText.setTextColor(focused?INK:WHITE);
-        icon(voiceText,Glyph.MIC,focused?INK:on?MINT:DIM,21,9);
-        voiceBadge.setText(detail);
-        voiceBadge.setTextColor(focused?0xff315264:on?SUB:DIM);
-        voiceSwitch.setVisibility(VoiceService.supportsVoice()?View.VISIBLE:View.GONE);
-        voiceSwitch.on=on;
-        voiceSwitch.focused=focused;
-        voiceSwitch.invalidate();
-        voice.setContentDescription("Lệnh giọng nói, "+detail);
-    }
-    private static final String VOICE_LIMIT="Lệnh qua micro Google cần Android 13 trở lên. Phím remote và Đọc thông báo vẫn dùng được khi TV hỗ trợ đổi loa.";
-    private void toggleVoice(){
-        if(!VoiceService.supportsVoice()){showHint(VOICE_LIMIT,WARM);return;}
-        boolean on=!VoiceService.enabled(this);
-        VoiceService.enable(this,on);
-        paintVoice();
-        if(!on)showHint("Đã tắt lệnh nói. Phím remote và phần đọc thông báo vẫn hoạt động độc lập.",SUB);
-        else if(!VoiceService.connected())showHint("Đã bật lệnh nói. Chọn Trợ năng ở phía trên để cho phép "+getString(R.string.app)+".",WARM);
-        else if(!adbStatus().ready)showHint("Đã bật lệnh nói. Kiểm tra kết nối ADB nội bộ để dùng micro.",WARM);
-        else if(!LocalAudio.controlReady)showHint("Cần xác minh đầu ra trước khi dùng lệnh nói.",WARM);
-        else showHint("Đã bật lệnh nói. Bấm micro Google rồi nói “Loa TV”, “Loa ngoài” hoặc “Đổi loa”.",MINT);
-    }
     private void paintSound() {
         boolean show=NoticeReader.visible(this),tone=Chime.enabled(this),read=NoticeReader.enabled(this);
-        String note=show?"Hiển thị":"";
-        if(tone)note+=(note.isEmpty()?"Âm báo":" · âm báo");
-        if(read)note+=(note.isEmpty()?"Đọc":" · đọc");
-        option(sound,soundText,soundBadge,tone||read?Glyph.SOUND:Glyph.MUTE,show||tone||read,
-            note.isEmpty()?"Đã tắt":note);
+        String note=show?"Hiển thị trên màn hình":"";
+        if(tone)note+=(note.isEmpty()?"Âm báo":"  ·  Âm báo");
+        if(read)note+=(note.isEmpty()?"Đọc thông báo":"  ·  Đọc thông báo");
+        boolean on=!note.isEmpty(),focus=sound.isFocused();
+        sound.setBackground(box(focus?WHITE:0xff142438,18,focus?WHITE:BORDER,1));
+        soundText.setTextColor(focus?INK:WHITE);
+        soundText.setCompoundDrawables(new Glyph(Glyph.BELL,focus?INK:on?MINT:DIM,px(22)),null,
+                new Glyph(Glyph.NEXT,focus?INK:SUB,px(16)),null);
+        soundText.setCompoundDrawablePadding(px(13));
+        soundBadge.setText(on?note:"Đã tắt");
+        soundBadge.setTextColor(focus?0xff315264:on?SUB:DIM);
+        sound.setContentDescription(soundText.getText()+", "+soundBadge.getText());
     }
     /** Three independent preferences, committed as soon as the user presses OK. */
     private final class FeedbackPanel extends android.app.Dialog {
@@ -477,7 +445,7 @@ public final class MainActivity extends Activity {
             panel.setClipChildren(false);
             panel.setBackground(box(0xff101c2b,24,0xff314457,1));
             TextView h=put(panel,text("Thông báo",23,WHITE,true,Gravity.START),25,14,410,44);
-            icon(h,Glyph.SOUND,MINT,24,11);
+            icon(h,Glyph.BELL,MINT,24,11);
             for(int k=0;k<row.length;k++){
                 final int i=k;
                 row[i]=put(panel,new FrameLayout(MainActivity.this),22,70+i*56,456,49);
@@ -739,8 +707,7 @@ public final class MainActivity extends Activity {
             }
             AlertDialog.Builder dialog = new AlertDialog.Builder(this)
                     .setTitle("Kết nối ADB nội bộ")
-                    .setMessage(deviceName()+"\n\nADB có quyền điều khiển hệ thống. App kết nối TV này để đổi loa"
-                        +(VoiceService.supportsVoice()?" và xác nhận lệnh Google.":".")
+                    .setMessage(deviceName()+"\n\nADB có quyền điều khiển hệ thống. Audio Switch kết nối với TV này để đổi loa."
                         +(android.os.Build.VERSION.SDK_INT==34 && android.os.Process.myUid()<100000
                             ?" App chỉ thiết lập Trợ năng khi bạn đồng ý riêng.":"")
                         + "\n\nChỉ chọn “Luôn cho phép” khi mã khóa trên TV trùng với mã sau\n" + fp)
@@ -807,7 +774,7 @@ public final class MainActivity extends Activity {
         }
         paintHero();paintStatus();
         if(!recording() && switchText.isFocused())
-            showHint(output<0?advice():!VoiceService.connected()?"Nhấn ↑ rồi OK để thiết lập Trợ năng cho phím remote.":"Đổi đầu ra giữa loa TV và cổng quang.",output<0?WARM:SUB);
+            showHint(output<0?advice():!VoiceService.connected()?"Nhấn ↑ rồi OK để thiết lập Trợ năng cho phím remote.":SWITCH_HINT,output<0?WARM:SUB);
     }
     private void refreshRoute() {
         if (running || AudioControl.pairing){paintStatus();return;}
@@ -817,13 +784,6 @@ public final class MainActivity extends Activity {
         AudioControl.request(this,Protocol.STATUS,result->{
             if (resumed && !isDestroyed() && request==requestNumber) display(result);
         });
-    }
-    void voiceResult(int result) {
-        if(isDestroyed() || running || recording())return;
-        requestNumber++;
-        waiting=false;
-        if(result==Protocol.BUSY){refreshRoute();return;}
-        display(result);
     }
     void change(int action) {
         if (running || AudioControl.pairing || !LocalAudio.controlReady) return;

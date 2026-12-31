@@ -5,7 +5,7 @@ import android.graphics.drawable.Drawable;
 
 /** Geometric line icons shared by the launcher screen and the small system confirmation. */
 final class Glyph extends Drawable {
-    static final int SOUND=4, MUTE=5, NEXT=6, EDIT=7, MIC=9;
+    static final int BELL=4, NEXT=6, EDIT=7;
     static final int MINT=0xff78f2d1, PURPLE=0xffbaacff;
     private final int kind, color;
     private final Paint pen = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -52,26 +52,20 @@ final class Glyph extends Drawable {
                 path(c,3,7,20.5f,7,16.5f,3);
                 path(c,21,17,3.5f,17,7.5f,21);
                 break;
-            case SOUND:
-            case MUTE:
-                path(c,2,9,6,9,11,5,11,19,6,15,2,15,2,9);
-                if(kind==SOUND) {
-                    c.drawArc(5,5.5f,17.5f,18.5f,-43,86,false,pen);
-                    c.drawArc(1,1.5f,21.5f,22.5f,-43,86,false,pen);
-                } else {
-                    path(c,16,9.5f,21,14.5f);path(c,16,14.5f,21,9.5f);
-                }
+            case BELL:
+                Path bell=new Path();
+                bell.moveTo(4,17);
+                bell.quadTo(6,14,6,10);
+                bell.cubicTo(6,1,18,1,18,10);
+                bell.quadTo(18,14,20,17);
+                bell.close();
+                c.drawPath(bell,pen);
+                c.drawArc(9.5f,16,14.5f,21,30,120,false,pen);
                 break;
             case NEXT: path(c,9,6,15,12,9,18); break;
             case EDIT:
                 path(c,4,16,16.2f,3.8f,20.2f,7.8f,8,20,3,21,4,16);
                 path(c,13,7,17,11);
-                break;
-            case MIC:
-                c.drawRoundRect(8.4f,2,15.6f,14,3.6f,3.6f,pen);
-                c.drawArc(5,3.5f,19,17.5f,0,180,false,pen);
-                path(c,12,17.5f,12,21.5f);
-                path(c,8.5f,21.5f,15.5f,21.5f);
                 break;
         }
         c.restoreToCount(before);

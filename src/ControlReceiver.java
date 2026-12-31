@@ -25,7 +25,7 @@ public final class ControlReceiver extends BroadcastReceiver {
                         + " service=" + VoiceService.connected()
                         + " toggle=" + buttons.keyFor(Protocol.TOGGLE)
                         + " tv=" + buttons.keyFor(Protocol.TV)
-                        + " optical=" + buttons.keyFor(Protocol.OPTICAL) + " voice=" + VoiceService.state();
+                        + " optical=" + buttons.keyFor(Protocol.OPTICAL);
             }
             reply.setResultData(state);
             reply.finish();

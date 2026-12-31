@@ -194,21 +194,7 @@ final class AudioControl {
         NoticeReader.cancel();
         Chime.cancel();
     }
-    private static void play(Context app,int result,boolean settled){
-        boolean tone=Chime.enabled(app);
-        if(tone)Chime.playStatus(app,result);
-        if(NoticeReader.enabled(app))NoticeReader.say(app,result,tone?760:settled?0:300);
-    }
-    private static void whenQuiet(Context app,int result,VoiceService service,VoiceFeedback receipt,long ticket){
-        if(service!=VoiceService.active || ticket!=generation){service.dropped++;return;}
-        boolean busy=service.assistantBusy();
-        int wait=receipt.delay(android.os.SystemClock.elapsedRealtime(),generation,busy);
-        if(wait==VoiceFeedback.CANCEL){service.dropped++;return;}
-        if(wait==VoiceFeedback.PLAY){play(app,result,true);return;}
-        if(busy)service.deferred++;
-        MAIN.postDelayed(()->whenQuiet(app,result,service,receipt,ticket),wait);
-    }
-    private static void announce(Context app,int result,VoiceService service,long ticket){
+    private static void announce(Context app, int result, long ticket) {
         // Never announce a passive status check, pairing request or service startup.
         if(NoticeReader.visible(app)){
             String message=Feedback.text(result);
@@ -216,19 +202,13 @@ final class AudioControl {
             if(notice==null || !notice.show(result))
                 Toast.makeText(app,message,Toast.LENGTH_SHORT).show();
         }
-        if(ticket!=generation || (!Chime.enabled(app) && !NoticeReader.enabled(app)))return;
-        if(service==null){play(app,result,false);return;}
-        VoiceFeedback receipt=new VoiceFeedback(android.os.SystemClock.elapsedRealtime(),ticket);
-        whenQuiet(app,result,service,receipt,ticket);
+        if (ticket != generation) return;
+        boolean tone = Chime.enabled(app);
+        if (tone) Chime.playStatus(app, result);
+        if (NoticeReader.enabled(app)) NoticeReader.say(app, result, tone ? 760 : 300);
     }
 
     static void request(Context context, int action, Callback callback) {
-        request(context,action,null,callback);
-    }
-    static void requestVoice(VoiceService service,int action,Callback callback){
-        request(service,action,service,callback);
-    }
-    private static void request(Context context,int action,VoiceService service,Callback callback){
         boolean change = action != Protocol.STATUS;
         if (change && !LocalAudio.controlReady) {
             if (callback != null) callback.done(Protocol.verified(lastLocal)?Protocol.UNKNOWN:lastLocal);
@@ -248,7 +228,7 @@ final class AudioControl {
             int result = local(app,action,false);
             MAIN.post(() -> {
                 if (change) SWITCHING.set(false);
-                if (change && Protocol.verified(result)) announce(app,result,service,ticket);
+                if (change && Protocol.verified(result)) announce(app,result,ticket);
                 if (callback != null) callback.done(result);
             });
         });

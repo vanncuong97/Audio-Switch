@@ -1,4 +1,4 @@
-# Read-only checks on the 4.0-preview7 Android source tree. No SDK or device needed.
+# Read-only checks on the 4.0 Android source tree. No SDK or device needed.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 [xml]$manifest = Get-Content -LiteralPath "$root\AndroidManifest.xml" -Raw -Encoding UTF8
@@ -13,7 +13,7 @@ function Assert-ManifestCount([string]$Path, [int]$Expected) {
     }
 }
 
-Assert-ManifestCount "/manifest[@package='vn.cuong.doiloa' and @a:versionName='4.0-preview7' and @a:versionCode='4']" 1
+Assert-ManifestCount "/manifest[@package='vn.cuong.doiloa' and @a:versionName='4.0' and @a:versionCode='5']" 1
 Assert-ManifestCount "/manifest/uses-sdk[@a:minSdkVersion='28' and @a:targetSdkVersion='34']" 1
 if((Get-Content "$root\Build-Portable.ps1" -Raw) -notmatch "'--min-api','28'" -or
    ((Test-Path "$root\Build.ps1") -and (Get-Content "$root\Build.ps1" -Raw) -notmatch '--min-api 28 ')){
@@ -38,14 +38,20 @@ if ($config.LocalName -cne 'accessibility-service' -or
     $flags -cnotcontains 'flagRequestFilterKeyEvents') {
     throw 'VoiceService must request and support filtering remote key events.'
 }
-if ($config.GetAttribute('packageNames', $android) -cne 'com.google.android.katniss') {
-    throw 'VoiceService events must be scoped to the TV Assistant.'
+if ($config.GetAttribute('canRetrieveWindowContent', $android) -cne 'false' -or
+    $config.HasAttribute('packageNames', $android) -or
+    $config.HasAttribute('accessibilityEventTypes', $android) -or $flags.Count -ne 1) {
+    throw 'Shortcuts must not require window contents or application events.'
 }
-
-# Only Assistant command recognition still needs visibility of another package.
-Assert-ManifestCount '/manifest/queries/*' 1
-Assert-ManifestCount "/manifest/queries/package[@a:name='com.google.android.katniss']" 1
+Assert-ManifestCount '/manifest/queries' 0
 $code=Get-ChildItem -Path "$root\src\*.java" | Get-Content -Encoding UTF8
+if ($code -match 'katniss|user_query|VoiceCommands|VoiceGate|FinalQuery|VoiceLink|logcat|force-stop|stop-app|AccessibilityNodeInfo|FLAG_RETRIEVE_INTERACTIVE_WINDOWS|FLAG_REPORT_VIEW_IDS|SpeechRecognizer|Lệnh giọng nói') {
+    throw 'Remote-only build must not read or control Assistant.'
+}
+if (!$strings.SelectSingleNode("/resources/string[@name='builder']").InnerText.Trim() -or
+    -not ($code -cmatch 'R\.string\.builder') -or -not ($code -cmatch '\.versionName')) {
+    throw 'Display application version and builder in the TV interface.'
+}
 if ($code -match 'Giọng 7|android\.speech\.tts|com\.google\.android\.tts|GoogleReader') {
     throw 'Speech must be independent of system TTS.'
 }
@@ -100,4 +106,4 @@ function Assert-ImageSize([string]$Name, [int]$Width, [int]$Height) {
 }
 Assert-ImageSize 'banner' 960 540
 Assert-ImageSize 'icon' 512 512
-Write-Output 'Structure 4.0-preview7 passed: VoiceService, visibility, permissions, receiver, resources, banner and icon.'
+Write-Output 'Structure 4.0 passed: VoiceService, visibility, permissions, receiver, resources, banner and icon.'

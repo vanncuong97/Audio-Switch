@@ -7,7 +7,7 @@ $control = Get-Content -LiteralPath "$root\src\AudioControl.java" -Raw -Encoding
 $control = $control -replace '(?m)^import (android\.|java\.util\.concurrent\.(?:ExecutorService|Executors);).*$', ''
 $control.Replace('android.util.Log.', 'Log.').Replace('android.os.SystemClock.elapsedRealtime()', 'Handler.now') |
     Set-Content -LiteralPath "$out\AudioControl.java" -Encoding utf8NoBOM
-$files = @('AccessSetup','Protocol','RouteSupport','Recovery','VoiceFeedback') | ForEach-Object { "$root\src\$_.java" }
+$files = @('AccessSetup','Protocol','RouteSupport','Recovery') | ForEach-Object { "$root\src\$_.java" }
 javac --release 8 -encoding UTF-8 -Xlint:-options -d $out $files "$out\AudioControl.java" "$PSScriptRoot\RecoveryTest.java"
 if ($LASTEXITCODE) { throw 'Controller compilation failed' }
 java -cp $out vn.cuong.doiloa.RecoveryTest
