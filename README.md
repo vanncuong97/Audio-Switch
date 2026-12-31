@@ -8,7 +8,7 @@ Gán một phím remote để chuyển giữa **loa TV** và **cổng quang S/PD
 
 Mở **Downloader** trên TV, nhập **1395642** rồi chọn **Go** để tải **AudioSwitch-4.0.apk**.
 
-[**Tải APK đã ký**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0/AudioSwitch-4.0.apk) · [SHA-256](releases/v4.0/SHA256SUMS.txt) · [Ghi chú phát hành](releases/v4.0/README.md)
+[**GitHub Releases · 4.0**](https://github.com/vanncuong97/DoiLoaTV/releases/tag/v4.0) · [**Tải APK đã ký**](https://github.com/vanncuong97/DoiLoaTV/releases/download/v4.0/AudioSwitch-4.0.apk) · [SHA-256](https://github.com/vanncuong97/DoiLoaTV/releases/download/v4.0/SHA256SUMS.txt) · [Ghi chú phát hành](releases/v4.0/README.md)
 
 **Phiên bản 4.0** · Bản dựng của [vanncuong97](https://github.com/vanncuong97) · Android TV và Google TV từ Android 9
 
