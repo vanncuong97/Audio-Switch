@@ -4,6 +4,10 @@
 
 Gán một phím remote để chuyển giữa **loa TV** và **cổng quang S/PDIF** ngay khi đang xem phim trên TV Xiaomi. Sau khi xác nhận đầu ra, ứng dụng hiện thông báo ở giữa cạnh dưới màn hình.
 
+**Mã Downloader** · [**1395642**](https://aftv.news/1395642)
+
+Mở **Downloader** trên TV, nhập **1395642** rồi chọn **Go** để tải **AudioSwitch-4.0.apk**.
+
 [**Tải APK đã ký**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0/AudioSwitch-4.0.apk) · [SHA-256](releases/v4.0/SHA256SUMS.txt) · [Ghi chú phát hành](releases/v4.0/README.md)
 
 **Phiên bản 4.0** · Bản dựng của [vanncuong97](https://github.com/vanncuong97) · Android TV và Google TV từ Android 9

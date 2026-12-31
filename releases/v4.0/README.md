@@ -2,6 +2,10 @@
 
 Gán phím remote để chuyển giữa loa TV và cổng quang S/PDIF. Thông báo xuất hiện sau khi ứng dụng xác minh đầu ra âm thanh.
 
+**Mã Downloader** · [**1395642**](https://aftv.news/1395642)
+
+Mở **Downloader** trên TV, nhập **1395642** rồi chọn **Go** để tải **AudioSwitch-4.0.apk**.
+
 [**Tải APK đã ký**](https://raw.githubusercontent.com/vanncuong97/DoiLoaTV/main/releases/v4.0/AudioSwitch-4.0.apk) · [SHA-256](SHA256SUMS.txt) · [Hướng dẫn cài đặt và gán phím](../../README.md)
 
 **Phiên bản 4.0** · Bản dựng của [vanncuong97](https://github.com/vanncuong97)
