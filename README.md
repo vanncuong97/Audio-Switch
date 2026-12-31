@@ -8,9 +8,31 @@ Gán một phím remote để chuyển giữa **loa TV** và **cổng quang S/PD
 
 Mở **Downloader** trên TV, nhập **1395642** rồi chọn **Go** để tải **AudioSwitch-4.0.apk**.
 
-[**GitHub Releases · 4.0**](https://github.com/vanncuong97/DoiLoaTV/releases/tag/v4.0) · [**Tải APK đã ký**](https://github.com/vanncuong97/DoiLoaTV/releases/download/v4.0/AudioSwitch-4.0.apk) · [SHA-256](https://github.com/vanncuong97/DoiLoaTV/releases/download/v4.0/SHA256SUMS.txt) · [Ghi chú phát hành](releases/v4.0/README.md)
+[**GitHub Releases · 4.0**](https://github.com/vanncuong97/Audio-Switch/releases/tag/v4.0) · [**Tải APK đã ký**](https://github.com/vanncuong97/Audio-Switch/releases/download/v4.0/AudioSwitch-4.0.apk) · [SHA-256](https://github.com/vanncuong97/Audio-Switch/releases/download/v4.0/SHA256SUMS.txt) · [Ghi chú phát hành](releases/v4.0/README.md)
 
 **Phiên bản 4.0** · Bản dựng của [vanncuong97](https://github.com/vanncuong97) · Android TV và Google TV từ Android 9
+
+## Giao diện
+
+**Trên TV Xiaomi** · Màn hình chính cho biết loa đang dùng và các phím đã gán. Trong ví dụ này, phím xanh dương dùng để đổi qua lại, phím vàng chọn loa TV và phím xanh lá chọn loa ngoài.
+
+[![Audio Switch 4.0 đang phát qua cổng quang, Trợ năng hoạt động và ADB nội bộ đã kết nối](docs/screenshots/main.png)](docs/screenshots/main.png)
+
+<details>
+<summary>Xem thời điểm chuyển từ cổng quang sang loa TV</summary>
+
+Khi nút hiện **Đang chuyển…**, ứng dụng đang kiểm tra đầu ra mới. Thông báo xác nhận sẽ hiện sau khi kiểm tra xong nếu bạn đã bật hiển thị.
+
+[![Màn hình TV Xiaomi trong lúc Audio Switch chuyển đầu ra âm thanh](docs/screenshots/switching.png)](docs/screenshots/switching.png)
+
+</details>
+
+**Thiết lập trên Google TV** · Hai ảnh dưới được chụp trên máy ảo. Chọn ảnh để xem kích thước đầy đủ.
+
+| Gán phím remote | Thông báo khi đổi loa |
+| :--- | :--- |
+| [![Dòng Đổi qua lại đang chờ người dùng nhấn phím muốn gán](docs/screenshots/remote.png)](docs/screenshots/remote.png) | [![Tùy chọn hiển thị trên màn hình và đọc thông báo đang bật, âm báo đang tắt](docs/screenshots/notifications.png)](docs/screenshots/notifications.png) |
+| Khi thấy **Nhấn nút…**, bấm phím muốn gán. | Bật hoặc tắt riêng phần hiển thị, âm báo và giọng đọc. |
 
 ## Gán một phím đổi loa
 
